@@ -118,7 +118,7 @@ tbody tr{transition:background .15s}
 .side button:hover{padding-left:16px}
 .tabs button{transition:background .2s,color .2s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+@media(max-width:820px){#app.adm>.side{display:none}#app.adm>.side.abierto{display:block}.mbar{display:flex!important}}.mbar{display:none;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer}</style>
 </head>
 <body>
 <div id="app"><p class="mut">Cargando…</p></div>
@@ -185,7 +185,7 @@ function precHtml(pids){
   if(!S.ppSel||!S.puestos[S.ppSel])S.ppSel=pids[0];
   const pr=(S.puestos[S.ppSel].precios)||{};
   return `<div class="row" style="margin-bottom:8px"><select id="ppsel">${pids.map(id=>`<option value="${id}" ${id===S.ppSel?'selected':''}>${esc(S.puestos[id].nombre)}</option>`).join('')}</select><span class="mut">Vacío = precio general</span></div>`+
-    S.prods.map(x=>`<div class="row" style="margin-bottom:6px"><label class="row" style="flex:1;min-width:140px;gap:6px"><input type="checkbox" data-maneja="${x.id}" ${(!Array.isArray(S.puestos[S.ppSel].productos)||S.puestos[S.ppSel].productos.indexOf(x.id)>=0)?'checked':''}> ${esc(x.nombre)}</label><span class="mut">general ${x.precio}</span><input type="number" min="0" data-pp="${x.id}" value="${pr[x.id]!=null?pr[x.id]:''}" placeholder="${x.precio}" style="width:110px"></div>`).join('')+
+    S.prods.map(x=>{const q=((S.enPoder||{})[S.ppSel]||{})[x.id]||0,mk=(!Array.isArray(S.puestos[S.ppSel].productos)||S.puestos[S.ppSel].productos.indexOf(x.id)>=0);return `<div class="row" style="margin-bottom:6px"><label class="row" style="flex:1;min-width:140px;gap:6px"><input type="checkbox" data-maneja="${x.id}" data-q="${q}" ${mk?'checked':''}> ${esc(x.nombre)}${q>0&&!mk?' <span class="bad" style="font-size:12px">· tiene unidades y no está marcado</span>':''}</label><span style="min-width:70px;text-align:right" class="${q>0?'':'mut'}"><b>${q}</b> u.</span><span class="mut">general ${x.precio}</span><input type="number" min="0" data-pp="${x.id}" value="${pr[x.id]!=null?pr[x.id]:''}" placeholder="${x.precio}" style="width:110px"></div>`}).join('')+`<div class="row mut" style="margin:4px 0 8px">Total en el puesto: <b style="margin-left:4px">${Object.values((S.enPoder||{})[S.ppSel]||{}).reduce((t,n)=>t+n,0)} u.</b></div>`+
     `<div class="row"><button class="p" data-a="savePrecios">Guardar precios de este puesto</button></div>`;
 }
 function pagosHtml(pids){
@@ -536,8 +536,9 @@ async function cargarBit(){try{
 const MES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const okf=(f,p)=>(!S.fy||f.slice(0,4)===S.fy)&&(!S.fm||f.slice(5,7)===S.fm)&&(!S.fp||p===S.fp);
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g){S.grp=S.grp||{};S.grp[d.dataset.g]=d.open}},true);
-function menu(){const G=[['Inicio',[['inicio','Resumen de hoy']]],['Puestos',[['puesto','Entregas y cierre del día'],['cuentas','Cuentas y pagos']]],['Clientes e inventario',[['clientes','Facturas a clientes'],['bodega','Bodega']]],['Reportes',[['resultados','Estado de resultados'],['analisis','Análisis']]],['Catálogo',[['config','Productos y puestos']]],['Historial',[['bitacora','Historial de cambios']]]];
-  return'<div class="side">'+G.map(g=>`<details data-g="${g[0]}" ${(S.grp||{})[g[0]]!==false?'open':''}><summary>${g[0]}</summary>${g[1].map(t=>`<button data-a="tab" data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</details>`).join('')+'</div>'}
+const MENU=[['Inicio','🏠',[['inicio','Cómo va el negocio'],['pend','Pendientes']]],['Puestos','🏪',[['p_env','Enviar mercancía'],['puesto','Ventas del día'],['cuentas','Pagos y saldos'],['p_conteo','Conteo físico']]],['Inventario','📦',[['inv_donde','Dónde está la mercancía'],['bodega','Bodega']]],['Clientes','🧾',[['clientes','Facturas y cobros']]],['Reportes','📊',[['resultados','Estado de resultados'],['analisis','Análisis'],['descuadres','Descuadres'],['memoria','Cierre de mes']]],['Configuración','⚙️',[['config','Productos y precios'],['c_puestos','Puestos y claves'],['c_alertas','Alertas y administradores']]],['Historial','🕘',[['bitacora','Historial de cambios']]]];
+function menu(){const np=pendientes(),urg=np.some(x=>x.n>=3),act=(MENU.flatMap(g=>g[2]).find(t=>t[0]===S.tab)||['',''])[1];
+  return`<div class="mbar" data-a="mAb"><b>☰ Menú</b><span class="mut">${esc(act)}</span></div><div class="side${S.mAb?' abierto':''}">`+MENU.map(g=>`<details data-g="${g[0]}" ${(S.grp||{})[g[0]]!==false?'open':''}><summary>${g[1]} ${g[0]}</summary>${g[2].map(t=>`<button data-a="tab" data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}${t[0]==='pend'&&np.length?` <span class="pill ${urg?'bad':'wa'}" style="float:right;padding:1px 8px">${np.length}</span>`:''}</button>`).join('')}</details>`).join('')+'</div>'}
 function ventaRec(r){let v=0;S.prods.forEach(x=>{v+=((r.inicial[x.id]||0)+entOf(r,x.id)-((r.final||{})[x.id]||0))*((r.precios&&r.precios[x.id]!=null)?r.precios[x.id]:x.precio)});return v}
 function estadoMes(mes){
   const prod={},pue={},gcon={},gpue={},gpid={};let V=0,C=0,G=0;
@@ -669,7 +670,7 @@ function estadoHtml(mes){
   <div class="card"><b>3. Gastos por concepto</b><div class="sc" style="margin-top:6px"><table><thead><tr><th>Concepto</th><th class="n">Monto</th><th class="n">% de ventas</th></tr></thead><tbody>${filasG}</tbody><tfoot><tr><td><b>Total gastos</b></td><td class="n"><b>${money(E.G)}</b></td><td class="n"><b>${pc(E.G,E.V)}</b></td></tr></tfoot></table></div>
     <p class="mut" style="margin:8px 0 0;font-size:12px">Gastos generales (no de un puesto): ${money(E.gpue['General']||0)}</p></div>
   <div class="card"><b>4. Conclusión</b><p style="margin:6px 0 0;line-height:1.5">${esc(concl)}</p></div>
-  <div class="card"><b>Registrar gasto</b> <span class="mut">(fecha: ${S.fecha})</span><div class="row" style="margin-top:8px"><select id="gp"><option value="">General</option>${Object.keys(S.puestos).map(id=>`<option value="${id}">${esc(S.puestos[id].nombre)}</option>`).join('')}</select><input id="gc" list="cg" placeholder="Concepto" style="flex:1;min-width:130px"><datalist id="cg">${['Almuerzo','Bolsas','Flete','Guardada','Parqueadero','Trabajador','Gancho'].map(x=>`<option value="${x}">`).join('')}</datalist><input type="number" id="gm" min="0" placeholder="Monto" style="width:120px"><button class="p" data-a="addgasto">Agregar</button></div><div style="margin-top:10px">${lg}</div></div>`;
+  <div class="card"><b>Registrar gasto</b><div class="row" style="margin-top:8px"><input type="date" id="gf" value="${hoy()}"><select id="gp"><option value="">General</option>${Object.keys(S.puestos).map(id=>`<option value="${id}">${esc(S.puestos[id].nombre)}</option>`).join('')}</select><input id="gc" list="cg" placeholder="Concepto" style="flex:1;min-width:130px"><datalist id="cg">${['Almuerzo','Bolsas','Flete','Guardada','Parqueadero','Trabajador','Gancho'].map(x=>`<option value="${x}">`).join('')}</datalist><input type="number" id="gm" min="0" placeholder="Monto" style="width:120px"><button class="p" data-a="addgasto">Agregar</button></div><div style="margin-top:10px">${lg}</div></div>`;
 }
 function kfmt(n){n=Math.round(+n||0);return n>=1000000?(n/1000000).toFixed(2).replace('.',',')+' M':n>=1000?Math.round(n/1000)+' mil':String(n)}
 function barrasHtml(list){
@@ -681,27 +682,170 @@ function svgDias(R){if(!R.length)return'<p class="mut">Sin ventas cerradas en el
   const bars=R.map((r,i)=>{const h=(r.v/mx)*(H-2*m);return`<rect x="${m+i*bw+bw*.15}" y="${H-m-h}" width="${bw*.7}" height="${h}" fill="var(--ac)" opacity=".85"><title>${r.f}: ${money(r.v)}</title></rect><text x="${m+i*bw+bw/2}" y="${H-m-h-4}" font-size="10" font-weight="bold" text-anchor="middle" fill="var(--tx)">${kfmt(r.v)}</text><text x="${m+i*bw+bw/2}" y="${H-m+13}" font-size="9" text-anchor="middle" fill="var(--mut)">${r.f.slice(8)}</text>`}).join('');
   const pts=R.map((r,i)=>`${m+i*bw+bw/2},${H-m-(r.cum/mc)*(H-2*m)}`).join(' ');const etq=R.map((r,i)=>`<text x="${m+i*bw+bw/2}" y="${H-m-(r.cum/mc)*(H-2*m)-7}" font-size="10" text-anchor="middle" fill="var(--ok)">${kfmt(r.cum)}</text>`).join('');
   return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="${m}" y1="${H-m}" x2="${W-m}" y2="${H-m}" stroke="var(--bd)"/>${bars}<polyline points="${pts}" fill="none" stroke="var(--ok)" stroke-width="2"/>${etq}</svg><p class="mut" style="margin:0;font-size:12px">Barras: venta del día · Línea: acumulado (máximo ${money(mc)})</p>`}
-function dashHtml(){const D={},P={};let arq=0,inv=0,deb=0,u=0;
-  (S.all||[]).forEach(r=>{if(!okf(r.fecha,r.pid))return;if(r.cerrado)S.prods.forEach(x=>{if(S.fq&&S.fq!==x.id)return;const s=(r.inicial[x.id]||0)+entOf(r,x.id)-((r.final||{})[x.id]||0);if(!s)return;
-    const pr=(r.precios&&r.precios[x.id]!=null)?r.precios[x.id]:x.precio,d=D[r.fecha]=D[r.fecha]||{u:0,v:0,c:0,g:0},p=P[x.id]=P[x.id]||{u:0,v:0};d.u+=s;d.v+=s*pr;d.c+=s*(S.costos[x.id]||0);p.u+=s;p.v+=s*pr;u+=s});arq+=arqVal(r)});
-  (S.gas||[]).forEach(g=>{if(okf(g.fecha,g.pid||'')){const d=D[g.fecha]=D[g.fecha]||{u:0,v:0,c:0,g:0};d.g+=g.monto}});
-  Object.keys(S.puestos).forEach(id=>{if(!S.fp||S.fp===id){const c=cuenta(id);inv+=c.val;deb+=c.deb}});
-  const F=Object.keys(D).sort();let V=0,C=0,G=0,cv=0,cn=0;
-  const rows=F.map(f=>{const d=D[f],ub=d.v-d.c,nt=ub-d.g;V+=d.v;C+=d.c;G+=d.g;cv+=d.v;cn+=nt;return{f,u:d.u,v:d.v,c:d.c,ub,g:d.g,nt,cum:cv,cn}});
-  const k=(t,v,neg)=>`<div class="kpi${neg?' neg':''}"><b>${money(v)}</b><span>${t}</span></div>`;
-  const sel=(id,t,o,cur)=>`<select id="${id}"><option value="">${t}: todos</option>${o.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
-  const yrs=[...new Set((S.all||[]).map(r=>r.fecha.slice(0,4)).concat([S.fecha.slice(0,4)]))].sort().map(y=>[y,y]);
-  const pm=Object.values(P).reduce((a,x)=>Math.max(a,x.v),1);
-  return`<div class="inicio-acc"><button class="p" data-a="nuevoProd">+ Nuevo producto</button><button data-a="nuevoPuesto">+ Nuevo puesto</button><button data-a="nuevaFactura">+ Factura a cliente</button></div>
-   <div class="kpis">${k('Ventas a liquidar',V)}${k('Utilidad bruta',V-C,V-C<0)}${k('Utilidad neta',V-C-G,V-C-G<0)}${k('Inventario en puestos (hoy)',inv)}${k('Saldo por cobrar (hoy)',deb,deb>0)}</div>
-  <div class="card"><b>Ventas por día y acumulado</b>${svgDias(rows)}</div>
-  <div class="card"><b>Resultados por día y acumulado</b><div class="sc"><table><thead><tr><th>Día</th><th>Unid.</th><th>A liquidar</th><th>Costo</th><th>Utilidad bruta</th><th>Gastos</th><th>Utilidad neta</th><th>Acum. ventas</th><th>Acum. neta</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.f}</td><td>${r.u}</td><td>${money(r.v)}</td><td>${money(r.c)}</td><td>${money(r.ub)}</td><td>${money(r.g)}</td><td class="${r.nt<0?'bad':''}">${money(r.nt)}</td><td>${money(r.cum)}</td><td class="${r.cn<0?'bad':''}">${money(r.cn)}</td></tr>`).join('')||'<tr><td colspan="9" class="mut">Sin cierres en el periodo.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td>${u}</td><td>${money(V)}</td><td>${money(C)}</td><td>${money(V-C)}</td><td>${money(G)}</td><td>${money(V-C-G)}</td><td></td><td></td></tr></tfoot></table></div></div>
-  <div class="card"><b>Ventas por producto</b>${S.prods.filter(x=>P[x.id]).sort((a,b)=>P[b.id].v-P[a.id].v).map(x=>`<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>${esc(x.nombre)} <span class="mut">${P[x.id].u} unid.</span></span><b>${money(P[x.id].v)}</b></div><div class="bar" style="width:${Math.max(2,P[x.id].v/pm*100)}%"></div></div>`).join('')||'<span class="mut">Sin datos.</span>'}</div>`}
+// ===== INICIO NUEVO (v25): Gerencia y Pendientes =====
+const sumaDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+function rangoIni(){const h=hoy(),k=S.perIni||'30';
+  if(k==='7')return{d:sumaDias(h,-6),h,t:'últimos 7 días'};
+  if(k==='30')return{d:sumaDias(h,-29),h,t:'últimos 30 días'};
+  if(k==='mes')return{d:h.slice(0,8)+'01',h,t:'este mes'};
+  if(k==='mesant'){const d=new Date(h.slice(0,8)+'01T12:00:00');d.setMonth(d.getMonth()-1);const a=d.toISOString().slice(0,10);return{d:a,h:sumaDias(h.slice(0,8)+'01',-1),t:'mes anterior'}}
+  const fs=(S.all||[]).map(r=>r.fecha).sort();return{d:fs[0]||h,h,t:'todo el período'}}
+function resPer(d1,d2){const o={V:0,C:0,U:0,pu:{},pr:{},sem:{}};
+  (S.all||[]).forEach(r=>{if(!r.cerrado||r.fecha<d1||r.fecha>d2)return;const p=S.puestos[r.pid];if(!p)return;const cf=(p.corte&&p.corte.fecha)||'';if(r.fecha<cf)return;
+    S.prods.forEach(x=>{const s=((r.inicial||{})[x.id]||0)+entOf(r,x.id)-((r.final||{})[x.id]||0);if(s<=0)return;
+      const pr=(r.precios&&r.precios[x.id]!=null)?r.precios[x.id]:pprice(r.pid,x),v=s*pr,c=s*(+S.costos[x.id]||0);
+      o.V+=v;o.C+=c;o.U+=s;
+      const a=o.pu[r.pid]=o.pu[r.pid]||{n:p.nombre,v:0,c:0,u:0};a.v+=v;a.c+=c;a.u+=s;
+      const b=o.pr[x.id]=o.pr[x.id]||{n:x.nombre,v:0,u:0,c:0};b.v+=v;b.u+=s;b.c+=c;
+      const w=lunesDe(r.fecha);o.sem[w]=(o.sem[w]||0)+v})});
+  o.G=(S.gas||[]).filter(g=>g.fecha>=d1&&g.fecha<=d2).reduce((t,g)=>t+(+g.monto||0),0);
+  return o}
+function lunesDe(f){const x=new Date(f+'T12:00:00'),dw=(x.getDay()+6)%7;x.setDate(x.getDate()-dw);return x.toISOString().slice(0,10)}
+const fCorta=f=>{const d=new Date(f+'T12:00:00');return d.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]};
+const pct=(a,b)=>b?a/b*100:0;
+function varHtml(a,b){if(!b)return '<span class="mut">sin período anterior para comparar</span>';const d=(a-b)/Math.abs(b)*100;return `<span class="${d>=0?'ok':'neg'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span> <span class="mut">vs. período anterior</span>`}
+function porCobrarTot(){let pu=0,cl=0;Object.keys(S.puestos).forEach(id=>{pu+=Math.max(0,cuenta(id).deb)});
+  (S.facturas||[]).forEach(f=>{const pag=(S.cobros||[]).filter(c=>c.data.factura===f.id).reduce((t,c)=>t+(+c.data.monto||0),0);cl+=Math.max(0,(+f.data.total||0)-pag)});return{pu,cl}}
+function enCalle(){let u=0,v=0;Object.keys(S.puestos).forEach(pid=>{const ep=(S.enPoder||{})[pid]||{};S.prods.forEach(x=>{const n=ep[x.id]||0;u+=n;v+=n*pprice(pid,x)})});return{u,v}}
+function pendientes(){const L=[],h=hoy(),um=umbrales();
+  Object.keys(S.puestos).forEach(pid=>{const p=S.puestos[pid],nom=p.nombre,cf=(p.corte&&p.corte.fecha)||'',c=cuenta(pid);
+    const ab=(S.all||[]).filter(r=>r.pid===pid&&!r.cerrado&&r.fecha<h&&r.fecha>=cf&&Object.values(r.parcial||{}).some(v=>v>0)).map(r=>r.fecha).sort();
+    if(ab.length)L.push({n:3,t:nom+' tiene '+ab.length+' día(s) con ventas sin cerrar',d:'Desde el '+fCorta(ab[0])+'. Esas ventas no cuentan en su saldo hasta que el responsable cierre.',tab:'puesto',pid});
+    if(c.deb>0){const pg=(S.pagos||[]).filter(x=>x.pid===pid&&(x.fecha||'')>=cf).map(x=>x.fecha).sort(),ref=pg.length?pg[pg.length-1]:cf,dias=ref?Math.floor((Date.parse(h)-Date.parse(ref))/86400000):null;
+      const grave=c.deb>um.saldo||(dias!=null&&dias>um.dias);
+      L.push({n:grave?3:2,t:nom+' debe '+money(c.deb),d:(pg.length?'Último pago: '+fCorta(ref)+' ('+dias+' días).':'No ha registrado pagos.')+' Registre el pago cuando le entregue el dinero.',tab:'cuentas',pid})}});
+  (S.facturas||[]).forEach(f=>{const pag=(S.cobros||[]).filter(c=>c.data.factura===f.id).reduce((t,c)=>t+(+c.data.monto||0),0),sal=(+f.data.total||0)-pag;
+    if(sal>0){const dias=Math.floor((Date.parse(h)-Date.parse(f.data.fecha))/86400000);L.push({n:dias>30?3:2,t:'Cliente '+f.data.cliente+' debe '+money(sal),d:'Factura del '+fCorta(f.data.fecha)+' ('+dias+' días).',tab:'clientes'})}});
+  const st=stockBodega();S.prods.forEach(x=>{if((st[x.id]||0)<0)L.push({n:2,t:'Bodega en negativo: '+x.nombre+' ('+st[x.id]+')',d:'Salió más de lo que entró. Revise las entradas de compra.',tab:'bodega'})});
+  const ur=S.resp&&S.resp.t?Math.floor((Date.now()-S.resp.t)/86400000):null;
+  if(ur==null||ur>7)L.push({n:1,t:ur==null?'No hay respaldo descargado':'El último respaldo descargado tiene '+ur+' días',d:'Use "Descargar respaldo" arriba y guárdelo.',tab:null});
+  return L.sort((a,b)=>b.n-a.n)}
+function hoyPuestos(){const h=hoy();return Object.keys(S.puestos).map(pid=>{const p=S.puestos[pid],r=(S.all||[]).find(x=>x.pid===pid&&x.fecha===h)||S.regs[pid+'_'+h]||null;
+  let est='Sin movimiento',cls='mut',v=0;
+  if(r){if(r.cerrado){est=r.liquidado?'Liquidado':'Cerrado';cls='ok';v=ventaRec(r)}else if(Object.values(r.parcial||{}).some(x=>x>0)){est='Con avance';cls='wa';S.prods.forEach(x=>{v+=((r.parcial||{})[x.id]||0)*pprice(pid,x)})}else est='Abierto, sin ventas'}
+  return {pid,n:p.nombre,resp:p.resp||'',est,cls,v}})}
+function barrasH(lista,fmt,color){const mx=Math.max(1,...lista.map(x=>x.v));
+  return lista.map(x=>`<div style="margin:9px 0"><div class="row" style="justify-content:space-between;gap:6px"><span>${esc(x.n)}${x.s?` <span class="mut" style="font-size:12px">${x.s}</span>`:''}</span><b>${fmt(x.v)}</b></div>${bar(x.v/mx*100,color)}</div>`).join('')}
+function semanasSvg(sem,d1,d2){let ws=[],w=lunesDe(d1);while(w<=d2){ws.push(w);w=sumaDias(w,7)}ws=ws.slice(-12);while(ws.length>1&&!(sem[ws[0]]>0))ws.shift();
+  if(!ws.length)return '';const vals=ws.map(w=>sem[w]||0),mx=Math.max(1,...vals),W=640,H=210,m=28,bw=(W-2*m)/ws.length,prom=vals.reduce((a,b)=>a+b,0)/ws.length;
+  const yP=H-m-(prom/mx)*(H-2*m-18);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${ws.map((w,i)=>{const v=vals[i],h=(v/mx)*(H-2*m-18),x=m+i*bw+bw*.18,ult=i===ws.length-1;
+    return `<rect x="${x}" y="${H-m-h}" width="${bw*.64}" height="${Math.max(h,1)}" rx="6" fill="${ult?'var(--ac2)':'var(--ac)'}" opacity="${ult?1:.75}"><title>Semana del ${fCorta(w)}: ${money(v)}</title></rect><text x="${x+bw*.32}" y="${H-m-h-7}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--tx)">${kfmt(v)}</text><text x="${x+bw*.32}" y="${H-m+16}" font-size="11" text-anchor="middle" fill="var(--mut)">${fCorta(w)}</text>`}).join('')}
+    <line x1="${m}" x2="${W-m}" y1="${yP}" y2="${yP}" stroke="var(--ok)" stroke-dasharray="5 5" opacity=".8"/>
+    <line x1="${m}" x2="${W-m}" y1="${H-m}" y2="${H-m}" stroke="var(--bd)"/></svg><p class="mut" style="margin:4px 0 0;font-size:12px">Cada barra es lo vendido en la semana (empieza el lunes). La última barra, más clara, es la semana en curso. <span style="color:var(--ok)">Línea punteada: promedio semanal ${money(prom)}</span>.</p>`}
+function dashHtml(){
+  const tabs=`<div class="inicio-acc row" style="justify-content:flex-end;margin-bottom:12px"><button data-a="nuevoProd">+ Producto</button><button data-a="nuevoPuesto">+ Puesto</button><button data-a="nuevaFactura">+ Factura</button></div>`;
+  const R=rangoIni(),dias=Math.round((Date.parse(R.h)-Date.parse(R.d))/86400000)+1,A=resPer(R.d,R.h),B=(S.perIni||'30')==='todo'?null:resPer(sumaDias(R.d,-dias),sumaDias(R.d,-1));
+  const cob=porCobrarTot(),cal=enCalle(),N=A.V-A.C-A.G,mg=pct(A.V-A.C,A.V);
+  const per=`<select id="perIni">${[['7','Últimos 7 días'],['30','Últimos 30 días'],['mes','Este mes'],['mesant','Mes anterior'],['todo','Todo']].map(([k,t])=>`<option value="${k}" ${(S.perIni||'30')===k?'selected':''}>${t}</option>`).join('')}</select>`;
+  const big=(t,v,sub,cls)=>`<div class="kpi ${cls||''}"><span style="margin:0 0 6px">${t}</span><b style="font-size:26px">${v}</b><div style="font-size:12px;margin-top:6px">${sub}</div></div>`;
+  const h0=hoy(),d14=sumaDias(h0,-13),r14=resPer(d14,h0);
+  const uDia=pid=>{const pu=r14.pu[pid];const fs=(S.all||[]).filter(r=>r.pid===pid&&r.cerrado&&r.fecha>=d14).map(r=>r.fecha).sort();const n=fs.length?Math.round((Date.parse(h0)-Date.parse(fs[0]))/86400000)+1:0;return pu&&n?pu.u/n:0};
+  const diasInv=pid=>{const u=Object.values((S.enPoder||{})[pid]||{}).reduce((t,n)=>t+n,0),d=uDia(pid);return d>0?Math.round(u/d):null};
+  const pues=Object.keys(A.pu).map(pid=>({pid,...A.pu[pid]})).sort((a,b)=>b.v-a.v).map(x=>{const di=diasInv(x.pid);return{n:x.n,v:x.v,s:x.u+' u. · utilidad '+money(x.v-x.c)+' ('+pct(x.v-x.c,x.v).toFixed(0)+'%)'+(di!=null?' · mercancía para '+di+' días':'')}});
+  const rent=Object.values(A.pr).map(x=>({n:x.n,v:x.v-x.c,s:'margen '+pct(x.v-x.c,x.v).toFixed(0)+'% · '+x.u+' u.'})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,5);
+  // plata invertida a costo (puestos + bodega)
+  const stB=stockBodega();let inv=0;Object.keys(S.puestos).forEach(pid=>{const ep=(S.enPoder||{})[pid]||{};Object.keys(ep).forEach(k=>{inv+=ep[k]*(+S.costos[k]||0)})});S.prods.forEach(x=>{inv+=Math.max(0,stB[x.id]||0)*(+S.costos[x.id]||0)});
+  // efectivo recibido en el período
+  const enR=f=>f&&f>=R.d&&f<=R.h;
+  const efe=(S.pagos||[]).filter(x=>enR(x.fecha)).reduce((t,x)=>t+(+x.monto||0),0)+(S.cobros||[]).filter(x=>enR(x.data.fecha)).reduce((t,x)=>t+(+x.data.monto||0),0)+(S.all||[]).filter(r=>r.liquidado&&enR(r.fecha)).reduce((t,r)=>t+(+r.efectivo||0),0);
+  // proyección del mes
+  const ini30=sumaDias(h0,-29),fs30=(S.all||[]).filter(r=>r.cerrado&&r.fecha>=ini30).map(r=>r.fecha).sort(),nd=fs30.length?Math.round((Date.parse(h0)-Date.parse(fs30[0]))/86400000)+1:0;
+  const prom=nd?resPer(ini30,h0).V/nd:0,mesV=resPer(h0.slice(0,8)+'01',h0).V,dm=new Date(+h0.slice(0,4),+h0.slice(5,7),0).getDate(),rest=dm-(+h0.slice(8,10)),proy=mesV+prom*rest;
+  const mesN=new Date(h0+'T12:00:00').toLocaleDateString('es-CO',{month:'long'});
+  const top=Object.values(A.pr).sort((a,b)=>b.u-a.u).slice(0,5).map(x=>({n:x.n,v:x.u,s:money(x.v)}));
+  // Productos quietos: en la calle y sin ventas en 14 días
+  const calleP={};
+  Object.keys(S.puestos).forEach(pid=>{const ep=(S.enPoder||{})[pid]||{};Object.keys(ep).forEach(k=>{calleP[k]=(calleP[k]||0)+ep[k]})});
+  const quietos=S.prods.filter(x=>(calleP[x.id]||0)>0&&!(r14.pr[x.id]&&r14.pr[x.id].u>0)).sort((a,b)=>calleP[b.id]-calleP[a.id]).slice(0,6);
+  const mejorP=pues[0],mejorPr=top[0],mejorR=rent[0];
+  const lectura=A.V?`En ${R.t} se vendieron <b>${A.U} unidades</b> por <b>${money(A.V)}</b>. Después del costo quedan <b>${money(A.V-A.C)}</b> (margen ${mg.toFixed(0)}%) y, restando ${money(A.G)} de gastos, la utilidad es <b>${money(N)}</b>.${mejorP?` El puesto que más vende es <b>${esc(mejorP.n)}</b>`:''}${mejorPr?` y el producto que más sale es <b>${esc(mejorPr.n)}</b> (${mejorPr.v} u.).`:'.'}${mejorR&&mejorPr&&mejorR.n!==mejorPr.n?` El que más ganancia deja es <b>${esc(mejorR.n)}</b>.`:''}${cob.pu+cob.cl>0?` Hay <b>${money(cob.pu+cob.cl)}</b> por cobrar.`:''}`:`En ${R.t} no hay días cerrados con ventas.`;
+  return tabs+`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Período: <b style="color:var(--tx)">${fCorta(R.d)} – ${fCorta(R.h)}</b></span>${per}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    ${big('Ventas',money(A.V),B&&B.V?varHtml(A.V,B.V)+` · ${A.U} u.`:`${A.U} unidades vendidas`)}
+    ${big('Utilidad (después de gastos)',money(N),`Margen bruto ${mg.toFixed(0)}% · gastos ${money(A.G)}`,N<0?'neg':'')}
+    ${big('Por cobrar',money(cob.pu+cob.cl),`Puestos ${money(cob.pu)} · clientes ${money(cob.cl)}`,cob.pu+cob.cl>0?'neg':'')}
+    ${big('Mercancía en la calle',cal.u+' u.',`Vale ${money(cal.v)} a precio de puesto`)}
+  </div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:-2px">
+    ${big('Plata invertida en mercancía',money(inv),'A costo: lo que está en puestos y bodega')}
+    ${big('Efectivo que entró',money(efe),A.V?`${pct(efe,A.V).toFixed(0)}% de lo vendido en el período`:'Pagos de puestos y cobros a clientes')}
+    ${big('Proyección de '+mesN,money(proy),prom?`Al ritmo actual: ${money(prom)} por día`:'Aún sin ventas para proyectar')}
+  </div>
+  <div class="card anim" style="border-left:3px solid var(--ac)"><b>En pocas palabras</b><p style="margin:6px 0 0;line-height:1.6">${lectura}</p></div>
+  <div class="card anim"><b>Ventas por semana</b>${semanasSvg(A.sem,R.d,R.h)}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+    <div class="card anim" style="margin:0"><b>Ventas por puesto</b>${pues.length?barrasH(pues,money):'<p class="mut">Sin ventas en el período.</p>'}</div>
+    <div class="card anim" style="margin:0"><b>Lo que más se vende</b> <span class="mut" style="font-size:12px">(unidades)</span>${top.length?barrasH(top,v=>v+' u.','linear-gradient(90deg,#4fd1a0,#2bb38a)'):'<p class="mut">Sin ventas en el período.</p>'}</div>
+    <div class="card anim" style="margin:0"><b>Lo que más ganancia deja</b> <span class="mut" style="font-size:12px">(utilidad)</span>${rent.length?barrasH(rent,money,'linear-gradient(90deg,#e6c76a,#c9a54a)'):'<p class="mut">Sin ventas en el período.</p>'}</div>
+  </div>
+  <div class="card anim" style="margin-top:14px"><b>Mercancía quieta</b> <span class="mut" style="font-size:12px">(está en los puestos y no se vendió en los últimos 14 días)</span>
+    ${quietos.length?`<div class="row" style="margin-top:8px;gap:8px">${quietos.map(x=>`<span class="pill wa" style="font-size:12px;padding:5px 11px">${esc(x.nombre)} · ${calleP[x.id]} u.</span>`).join('')}</div>`:'<p class="ok" style="margin:6px 0 0">Todo lo que está en la calle se ha movido.</p>'}</div>`}
+function pendHtml(P){
+  const H=hoyPuestos();
+  const filas=H.map(x=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd)"><span><b>${esc(x.n)}</b> <span class="mut" style="font-size:12px">${esc(x.resp)}</span></span><span class="row" style="gap:12px"><span class="pill ${x.cls==='mut'?'':x.cls}" style="${x.cls==='mut'?'background:#22222a;color:var(--mut)':''}">${x.est}</span><b style="min-width:100px;text-align:right">${x.v?money(x.v):'–'}</b></span></div>`).join('');
+  const lista=P.length?P.map(x=>`<div class="row" style="padding:12px 0;border-bottom:1px solid var(--bd);align-items:flex-start;flex-wrap:nowrap"><span style="font-size:18px;line-height:1.2">${x.n>=3?'🔴':x.n===2?'🟡':'⚪'}</span><div style="flex:1"><b>${esc(x.t)}</b><div class="mut" style="font-size:13px">${esc(x.d)}</div></div>${x.tab?`<button data-a="irPend" data-t="${x.tab}" data-pid="${x.pid||''}">Ir</button>`:''}</div>`).join(''):'<p class="ok" style="margin:6px 0 0">No hay nada pendiente. Todo al día ✓</p>';
+  return `<div class="card anim"><b>Hoy en los puestos</b> <span class="mut" style="font-size:12px">(${fCorta(hoy())})</span><div style="margin-top:4px">${filas||'<p class="mut">Sin puestos.</p>'}</div></div>
+  <div class="card anim"><b>Lo que hay que atender</b> <span class="mut" style="font-size:12px">🔴 urgente · 🟡 por revisar</span><div>${lista}</div></div>`}
+
+// ===== PANTALLAS NUEVAS (v25) =====
+function selPuestoFecha(pids,conFecha){return `<div class="row" style="margin-bottom:12px"><select id="selp">${pids.map(id=>`<option value="${id}" ${id===S.sel?'selected':''}>${esc(S.puestos[id].nombre)}</option>`).join('')}</select>${conFecha?`<span class="mut">Día</span><input type="date" id="fecha" min="${INI}" max="${FIN}" value="${S.fecha}">${S.fecha!==hoy()?`<button data-a="fechaHoy">Ir a hoy</button>`:''}`:''}</div>`}
+function envHtml(pids){
+  if(!pids.length)return '<p class="mut">Primero cree un puesto en Configuración → Puestos y claves.</p>';
+  const pid=S.sel,p=S.puestos[pid],r=getRec(pid),cl=r.cerrado,enp=Array.isArray(p.productos)?S.prods.filter(x=>p.productos.indexOf(x.id)>=0):S.prods;
+  const ents=(r.entregas||[]).map((y,i)=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd)"><span><b>${y.c>0?y.c:-y.c}</b> × ${esc(nomProd(y.p))} ${y.dev||y.c<0?'<span class="pill wa">devolución</span>':''} <span class="mut">${esc(y.h||'')}</span></span>${cl?'':`<span><button style="padding:2px 9px" title="Corregir" data-a="edent" data-pid="${pid}" data-i="${i}">✎</button> <button class="d" style="padding:2px 9px" title="Eliminar" data-a="delent" data-pid="${pid}" data-i="${i}">✕</button></span>`}</div>`).join('')||'<p class="mut" style="margin:6px 0 0">No se ha enviado mercancía este día.</p>';
+  const tiene=enp.map(x=>{const n=((r.inicial||{})[x.id]||0)+entOf(r,x.id)-((r.parcial||{})[x.id]||0);return n?`<span class="pill" style="background:#22222a;color:var(--tx);font-size:12px;padding:4px 10px;margin:3px">${esc(x.nombre)} · <b>${n}</b></span>`:''}).filter(Boolean).join('');
+  const tot=enp.reduce((t,x)=>t+((r.inicial||{})[x.id]||0)+entOf(r,x.id)-((r.parcial||{})[x.id]||0),0);
+  return selPuestoFecha(pids,true)+`<div class="card anim"><div class="row" style="justify-content:space-between"><b>Enviado a ${esc(p.nombre)} el ${fCorta(S.fecha)}</b><span class="badge">${cl?'Día cerrado':'Día abierto'}</span></div>${ents}</div>
+  ${cl?'<div class="card"><p class="wa" style="margin:0">Este día ya lo cerró el responsable. Para enviar mercancía use un día abierto (normalmente hoy), o reabra el día en "Ventas del día".</p></div>':`
+  <div class="card anim"><b>Enviar o devolver</b><p class="mut" style="margin:4px 0 8px;font-size:13px">Enviar suma unidades al puesto. Restar corrige un envío de este día. Devolver a bodega saca unidades del puesto y las entra a bodega.</p><div class="row">
+    <select id="ep">${enp.map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select><input type="number" id="ec" min="1" inputmode="numeric" placeholder="Cantidad">
+    <button class="p" data-a="entrega" data-pid="${pid}">Enviar</button><button class="d" data-a="restar" data-pid="${pid}">Restar</button><button data-a="devolver" data-pid="${pid}">Devolver a bodega</button></div></div>
+  <div class="card anim"><b>Enviar por lista</b><p class="mut" style="margin:4px 0 8px;font-size:13px">Una línea por producto con nombre y cantidad, por ejemplo: <i>DKD CARGO 15</i>.</p><textarea id="lst" rows="5" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px"></textarea><button class="p" style="margin-top:8px" data-a="lista" data-pid="${pid}">Cargar lista</button></div>`}
+  <div class="card anim"><b>Lo que tiene el puesto ahora</b> <span class="mut">(${tot} u.)</span><div class="row" style="margin-top:8px;gap:0">${tiene||'<span class="mut">Sin unidades.</span>'}</div></div>`}
+function ventasHtml(pids){
+  if(!pids.length)return '<p class="mut">Primero cree un puesto en Configuración → Puestos y claves.</p>';
+  const pid=S.sel,p=S.puestos[pid],r=getRec(pid),cl=r.cerrado,av=!cl&&Object.values(r.parcial||{}).some(v=>v>0);
+  let U=0,V=0,G=0,D=0,Q=0;
+  const filas=S.prods.map(x=>{const i=(r.inicial||{})[x.id]||0,e=entOf(r,x.id),d=i+e;
+    const s=cl?d-((r.final||{})[x.id]!=null?r.final[x.id]:d):((r.parcial||{})[x.id]||0);if(!d&&!s)return '';
+    const pr=(r.precios&&r.precios[x.id]!=null)?r.precios[x.id]:pprice(pid,x),g=s*(pr-(+S.costos[x.id]||0));
+    U+=s;V+=s*pr;G+=g;D+=d;Q+=d-s;
+    return `<tr><td>${esc(x.nombre)}</td><td class="n">${i}</td><td class="n">${e||''}</td><td class="n"><b>${s||''}</b></td><td class="n">${d-s}</td><td class="n">${s?money(s*pr):''}</td><td class="n">${s?money(g):''}</td></tr>`}).join('');
+  const est=cl?(r.liquidado?'<span class="pill ok">Liquidado</span>':'<span class="pill ok">Cerrado por el responsable</span>'):av?'<span class="pill wa">Abierto · con avance</span>':'<span class="pill" style="background:#22222a;color:var(--mut)">Abierto · sin ventas</span>';
+  return selPuestoFecha(pids,true)+`<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+    <div class="kpi"><span style="margin:0 0 4px">Vendidas</span><b>${U} u.</b></div><div class="kpi"><span style="margin:0 0 4px">Valor a cobrar</span><b>${money(V)}</b></div><div class="kpi"><span style="margin:0 0 4px">Ganancia</span><b>${money(G)}</b></div><div class="kpi"><span style="margin:0 0 4px">Le quedan</span><b>${Q} u.</b></div></div>
+  <div class="card anim"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(p.nombre)} · ${fCorta(S.fecha)}</b>${est}</div>
+  ${!cl&&av?'<p class="wa" style="margin:0 0 8px;font-size:13px">El responsable guardó un avance pero no ha cerrado. Las cifras pueden cambiar.</p>':''}
+  <div class="sc"><table><thead><tr><th>Producto</th><th class="n">Inicial</th><th class="n">Recibió</th><th class="n">Vendió</th><th class="n">Quedan</th><th class="n">Valor</th><th class="n">Ganancia</th></tr></thead><tbody>${filas||'<tr><td colspan="7" class="mut">Sin mercancía este día.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">${U}</td><td class="n">${Q}</td><td class="n">${money(V)}</td><td class="n">${money(G)}</td></tr></tfoot></table></div>
+  <div class="row" style="margin-top:10px">${cl?`<button data-a="copiar" data-pid="${pid}">Copiar resumen (WhatsApp)</button>${r.liquidado?'':`<button class="d" data-a="reabrir" data-pid="${pid}">Reabrir día</button>`}`:''}</div>
+  <p class="mut" style="margin:8px 0 0;font-size:12px">El día lo cierra el responsable desde su página. Aquí solo se consulta; "Reabrir día" le permite corregirlo.</p></div>`}
+function conteoHtml(pids){
+  if(!pids.length||!S.prods.length)return '<p class="mut">Cree puestos y productos primero.</p>';
+  const pid=(S.pagoSel&&S.puestos[S.pagoSel])?S.pagoSel:pids[0];S.pagoSel=pid;
+  const p=S.puestos[pid],c=p.corte||null,ep=(S.enPoder||{})[pid]||{},cu=cuenta(pid);
+  const filas=S.prods.map(x=>{const sis=ep[x.id]||0,man=!Array.isArray(p.productos)||p.productos.indexOf(x.id)>=0;if(!sis&&!man)return '';
+    return `<tr><td>${esc(x.nombre)}</td><td class="n">${sis}</td><td class="n"><input type="number" min="0" data-cor="${x.id}" data-sis="${sis}" data-pr="${pprice(pid,x)}" placeholder="${sis}" style="width:90px"></td><td class="n" id="dif_${x.id}">–</td></tr>`}).join('');
+  return `<div class="row" style="margin-bottom:12px"><select id="pgsel">${pids.map(id=>`<option value="${id}" ${id===pid?'selected':''}>${esc(S.puestos[id].nombre)}</option>`).join('')}</select><span class="mut">Fecha del conteo</span><input type="date" id="cfe" value="${hoy()}"></div>
+  <div class="card anim"><b>Conteo físico de ${esc(p.nombre)}</b><p class="mut" style="margin:4px 0 8px;font-size:13px">Escriba lo que contó en el puesto. Si deja una casilla vacía, se toma lo que dice el sistema. Al guardar, el puesto empieza de nuevo desde ese conteo.${c?` Último inicio: <b>${esc(c.fecha)}</b>.`:''}</p>
+  ${cu.deb>0?`<p class="bad" style="margin:0 0 8px"><b>Atención:</b> este puesto debe ${money(cu.deb)}. Al empezar desde el conteo, ese saldo deja de aparecer en Pagos y saldos. Cóbrelo o regístrelo antes.</p>`:''}
+  <div class="sc"><table><thead><tr><th>Producto</th><th class="n">Según sistema</th><th class="n">Contado</th><th class="n">Diferencia</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total</td><td class="n">${Object.values(ep).reduce((t,n)=>t+n,0)}</td><td class="n" id="cortot">–</td><td class="n" id="cordif">–</td></tr></tfoot></table></div>
+  <div class="row" style="margin-top:10px"><button class="p" data-a="iniciarCero" data-pid="${pid}">Guardar conteo y empezar desde aquí</button></div></div>`}
+function calcConteo(){let t=0,d=0,v=0;document.querySelectorAll('[data-cor]').forEach(i=>{const s=+i.dataset.sis,c=i.value===''?s:(parseInt(i.value,10)||0),df=c-s;t+=c;d+=df;v+=df*(+i.dataset.pr);const e=document.getElementById('dif_'+i.dataset.cor);if(e){e.textContent=i.value===''?'–':(df>0?'+':'')+df;e.className='n '+(df<0?'neg':df>0?'ok':'')}});
+  const a=$('#cortot'),b=$('#cordif');if(a)a.textContent=t;if(b){b.textContent=(d>0?'+':'')+d+(v?' · '+(v<0?'−':'+')+money(Math.abs(v)):'');b.className='n '+(d<0?'neg':d>0?'ok':'')}}
+function dondeHtml(){
+  const pids=Object.keys(S.puestos),st=stockBodega();let TB=0,TP={},TT=0,TC=0;pids.forEach(id=>TP[id]=0);
+  const filas=S.prods.map(x=>{const b=Math.max(0,st[x.id]||0),ps=pids.map(id=>((S.enPoder||{})[id]||{})[x.id]||0),t=b+ps.reduce((a,n)=>a+n,0);if(!t)return '';
+    const c=t*(+S.costos[x.id]||0);TB+=b;pids.forEach((id,k)=>TP[id]+=ps[k]);TT+=t;TC+=c;
+    return `<tr><td>${esc(x.nombre)}</td><td class="n">${b||''}</td>${ps.map(n=>`<td class="n">${n||''}</td>`).join('')}<td class="n"><b>${t}</b></td><td class="n">${money(c)}</td></tr>`}).join('');
+  return `<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><div class="kpi"><span style="margin:0 0 4px">Total de unidades</span><b>${TT} u.</b></div><div class="kpi"><span style="margin:0 0 4px">En bodega</span><b>${TB} u.</b></div>${pids.map(id=>`<div class="kpi"><span style="margin:0 0 4px">${esc(S.puestos[id].nombre)}</span><b>${TP[id]} u.</b></div>`).join('')}<div class="kpi"><span style="margin:0 0 4px">Plata invertida (a costo)</span><b>${money(TC)}</b></div></div>
+  <div class="card anim"><b>Dónde está cada producto</b><div class="sc" style="margin-top:6px"><table><thead><tr><th>Producto</th><th class="n">Bodega</th>${pids.map(id=>`<th class="n">${esc(S.puestos[id].nombre)}</th>`).join('')}<th class="n">Total</th><th class="n">Valor a costo</th></tr></thead><tbody>${filas||`<tr><td colspan="${pids.length+4}" class="mut">Sin mercancía.</td></tr>`}</tbody><tfoot><tr><td>Total</td><td class="n">${TB}</td>${pids.map(id=>`<td class="n">${TP[id]}</td>`).join('')}<td class="n">${TT}</td><td class="n">${money(TC)}</td></tr></tfoot></table></div>
+  <p class="mut" style="margin:8px 0 0;font-size:12px">Bodega muestra lo registrado en entradas y salidas de bodega (si es negativo se muestra 0). Los puestos muestran lo que tienen hoy.</p></div>`}
+
 function descuadres(){const L=[],by={},hs=hoy();(S.all||[]).forEach(r=>{(by[r.pid]=by[r.pid]||[]).push(r)});
   Object.keys(by).forEach(pid=>{const nm=(S.puestos[pid]||{}).nombre||pid;by[pid].sort((a,b)=>a.fecha<b.fecha?-1:1).forEach((r,i,a)=>{
     if(r.cerrado){const v=ventaRec(r);
       if(r.liquidado){const d=(r.efectivo||0)-v;if(d)L.push([r.fecha,nm,'Efectivo',(d<0?'Faltó ':'Sobró ')+money(Math.abs(d))+' al liquidar',d])}
-      else if(r.fecha<hs)L.push([r.fecha,nm,'Sin liquidar','Día cerrado sin liquidar: '+money(v),-v]);
       const av=arqVal(r);if(av)L.push([r.fecha,nm,'Arqueo',(av<0?'Faltante ':'Sobrante ')+money(Math.abs(av)),av])}
     else if(r.fecha<hs)L.push([r.fecha,nm,'Sin cerrar','El responsable no cerró el día',0]);
     const q=a[i-1];if(q&&q.cerrado)S.prods.forEach(x=>{const fin=(q.arqueo&&q.arqueo[x.id]!=null)?q.arqueo[x.id]:((q.final||{})[x.id]||0);if((r.inicial[x.id]||0)!==fin)L.push([r.fecha,nm,'Continuidad',x.nombre+': inicia con '+(r.inicial[x.id]||0)+' y el día anterior terminó en '+fin,0])})})});
@@ -723,7 +867,7 @@ async function cerrarMes(){const mes=S.mm||S.fecha.slice(0,7),n=descuadres().fil
   if(!(await yes(n?'Hay '+n+' descuadres en '+mes+'. ¿Cerrar el mes de todos modos?':'¿Cerrar el mes '+mes+'? No se podrá registrar nada más en ese mes hasta reabrirlo.')))return;
   const hh=await exportMes();await S.db.doc('cierres/'+mes).set({t:Date.now(),por:S.ses.u,hash:hh,descuadres:n});log('Cerró el mes '+mes+' con '+n+' descuadres');msg('Mes cerrado y archivo JSON descargado')}
 function memHtml(){const mes=S.mm||S.fecha.slice(0,7),ce=(S.cierres||{})[mes];
-  return`<div class="card"><b>Archivo de datos</b><p class="mut" style="margin:4px 0 0">${S.local?(S.fh?'Guardando automáticamente en <b>'+esc(S.fh.name)+'</b> cada vez que cambia algo.':'Sin archivo. En la pantalla de ingreso usa "Crear archivo de datos" (Chrome o Edge en computador).'):'Los datos están en el servidor.'}</p></div><div class="card"><b>Memoria mensual</b><p class="mut" style="margin:4px 0 8px">Cada mes es un archivo JSON con sus registros, gastos y bitácora, más la base (productos, costos y puestos) y una huella de integridad. El mismo archivo se importa en la versión en la nube.</p><div class="row"><input type="month" id="mm" value="${mes}"><button class="p" data-a="expmes">Descargar JSON del mes</button><button data-a="impmes">Importar JSON</button><input type="file" id="imf" accept=".json,application/json" hidden></div></div>
+  return`<div class="card"><b>Memoria mensual</b><p class="mut" style="margin:4px 0 8px">Cada mes es un archivo JSON con sus registros, gastos y bitácora, más la base (productos, costos y puestos) y una huella de integridad. El mismo archivo se importa en la versión en la nube.</p><div class="row"><input type="month" id="mm" value="${mes}"><button class="p" data-a="expmes">Descargar JSON del mes</button><button data-a="impmes">Importar JSON</button><input type="file" id="imf" accept=".json,application/json" hidden></div></div>
   <div class="card"><b>Cierre de mes</b>${ce?`<p class="ok">Mes cerrado el ${new Date(ce.t).toLocaleString('es-CO')} por ${esc(ce.por)} (${ce.descuadres||0} descuadres). Huella: <code>${esc(ce.hash.slice(0,16))}…</code></p><button class="d" data-a="abrirmes">Reabrir mes</button>`:`<p class="mut">Al cerrar, se descarga el archivo del mes y no se puede modificar ese mes. Lo que queda en cada puesto pasa al mes siguiente.</p><button class="p" data-a="cerrarmes">Cerrar mes ${mes}</button>`}</div>`}
 let _wt=null;
 function escribirArchivo(mem,ya){clearTimeout(_wt);const go=async()=>{try{const w=await S.fh.createWritable();await w.write(JSON.stringify({formato:'tinki-db',version:2,guardado:new Date().toISOString(),docs:mem},null,1));await w.close()}catch(e){S.fh=null;msg('Se perdi\u00f3 el acceso al archivo de datos. \u00c1brelo de nuevo.');render(true)}};if(ya)return go();_wt=setTimeout(go,500)}
@@ -762,7 +906,7 @@ function cuenta(pid,recs){const p=S.puestos[pid]||{},oe={},cf=(p.corte&&p.corte.
 function draw(){const keep={};document.querySelectorAll('[data-ven]').forEach(i=>{if(i.value!=='')keep[i.dataset.ven]=i.value});draw0();document.querySelectorAll('[data-ven]').forEach(i=>{if(keep[i.dataset.ven]!=null)i.value=keep[i.dataset.ven]});calc()}
 function calc(){let s=0;document.querySelectorAll('[data-ven]').forEach(i=>{const v=parseInt(i.value,10)||0,m=+i.dataset.max,id=i.dataset.ven,q=document.getElementById('q_'+id),w=document.getElementById('v_'+id);
   if(q){q.textContent=m-v;q.className=v>m?'bad':''}if(w)w.textContent=money(v*i.dataset.pr);s+=v*i.dataset.pr});const e=$('#saldo');if(e)e.textContent=money(s)}
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ven!==undefined)calc()});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ven!==undefined)calc();if(e.target.dataset&&e.target.dataset.cor!==undefined)calcConteo()});
 function draw0(){
   const A=$('#app');A.className='';
   if(!S.ready)return;
@@ -774,7 +918,7 @@ function draw0(){
   S.me=isAdm?null:(pids.find(id=>S.puestos[id].usr===se.u&&S.puestos[id].h===se.h)||null);
   if(isAdm){
     if(!S.sel||!S.puestos[S.sel])S.sel=pids[0]||null;
-    let h=`<div class="brand">${logo(64)}</div><div class="top"><h1>Inventario · Administrador</h1><div class="row">${S.vResp?'<button data-a="volverAdm">Volver a administrador</button>':'<button data-a="verResp">Ver responsables</button><button data-a="informePdf">Informe PDF</button><button data-a="respaldoCsv">Descargar respaldo</button>'}<button data-a="logout">Salir</button><span class="mut">Fecha</span><input type="date" id="fecha" min="${INI}" max="${FIN}" value="${S.fecha}"></div></div>
+    let h=`<div class="brand">${logo(64)}</div><div class="top"><h1>Inventario · Administrador</h1><div class="row"><button data-a="informePdf">Informe PDF</button><button data-a="respaldoCsv">Descargar respaldo</button><button data-a="logout">Salir</button></div></div>
     ${menu()}`;
     if(S.tab==='resumen'){let gu=0,gv=0,ge=0,gg=0,gd=0,gq=0,P={};
       const rows=pids.map(id=>{const p=S.puestos[id],t=totales(id),k=id+'_'+S.fecha,ex=!!S.regs[k];
@@ -784,30 +928,36 @@ function draw0(){
       h+=`<div class="card"><div class="sc"><table><thead><tr><th>Puesto</th><th>Estado</th><th>Disponible</th><th>Quedan</th><th>Vendidas</th><th>A liquidar</th><th>Efectivo</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="mut">Crea puestos en Configuración.</td></tr>'}</tbody>
       <tfoot><tr><td>Total</td><td></td><td>${gd}</td><td>${gq}</td><td>${gu}</td><td>${money(gv)}</td><td>${money(ge)}</td></tr></tfoot></table></div><p style="margin:10px 0 0">Ganancia estimada (precio de distribución − costo): <b>${money(gg)}</b></p><div class="row" style="margin-top:10px"><button class="p" data-a="informe">Informe del día</button><button data-a="export">Respaldo de la noche (guardar en Drive)</button><span class="mut">Último respaldo: ${S.resp?new Date(S.resp.t).toLocaleString('es-CO'):'ninguno'}</span><div class="mut" style="width:100%;margin-top:6px">Después de descargarlo, envíalo adjunto a <a class="lk" href="mailto:arroyavesantiago80@gmail.com?subject=Respaldo%20inventario%20Tinki%20Industry%20Jeans" target="_blank">arroyavesantiago80@gmail.com</a></div></div></div>${barrasHtml(pids.map(id=>[S.puestos[id].nombre,totales(id).v]))}${invHtml()}`}
     if(S.tab==='inicio')h+=dashHtml();
+    if(S.tab==='pend')h+=pendHtml(pendientes());
+    if(S.tab==='p_env')h+=envHtml(pids);
+    if(S.tab==='p_conteo')h+=conteoHtml(pids);
+    if(S.tab==='inv_donde')h+=dondeHtml();
     if(S.tab==='descuadres')h+=descHtml();
     if(S.tab==='memoria')h+=memHtml();
     if(S.tab==='bitacora'){const f=(S.bf||'').toLowerCase(),fl=(S.bit||[]).filter(r=>!f||r.join(' ').toLowerCase().includes(f));
       h+=`<div class="row" style="margin-bottom:10px"><input id="bf" placeholder="Filtrar (usuario, acción, día)" value="${esc(S.bf||'')}" style="flex:1;min-width:160px"><button data-a="bitact">Actualizar</button></div><div class="card"><b>Bitácora</b> <span class="mut">(últimos 300 movimientos, el más reciente arriba)</span><div class="sc"><table><thead><tr><th>Fecha y hora</th><th>Día</th><th>Quién</th><th>Acción</th></tr></thead><tbody>${fl.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td style="text-align:left;white-space:normal">${esc(r[3])}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin movimientos.</td></tr>'}</tbody></table></div></div>`}
     if(S.tab==='clientes')h+=clientesHtml();
     if(S.tab==='bodega')h+=bodegaHtml(pids);
-    if(S.tab==='cuentas')h+=pagosHtml(pids)+corteHtml(pids);
+    if(S.tab==='cuentas')h+=pagosHtml(pids);
     if(S.tab==='resultados'){const mes=S.mes||S.fecha.slice(0,7);h+=estadoHtml(mes)}
     if(S.tab==='analisis')h+=analisisHtml();
     if(S.tab==='cuentas'){const T={st:0,val:0,venta:0,efe:0,deb:0};
       const rs=pids.map(id=>{const c=cuenta(id),p=S.puestos[id];Object.keys(T).forEach(k=>T[k]+=c[k]);
         return`<tr><td><a class="lk" data-a="ver" data-pid="${id}">${esc(p.nombre)}</a><div class="mut" style="font-size:12px">${esc(p.resp||'')}</div></td><td>${c.st}</td><td>${money(c.val)}</td><td>${money(c.venta)}</td><td>${money(c.efe)}</td><td class="${c.deb>0?'wa':'ok'}"><b>${money(c.deb)}</b></td></tr>`}).join('');
       h+=`<p class="mut" style="margin:0 0 8px">Cuenta acumulada de cada puesto con todos los días cerrados (no depende de la fecha elegida). En poder = unidades que el puesto tiene ahora, al precio de distribución. Saldo por cobrar = lo vendido menos el efectivo ya liquidado.</p><div class="card"><div class="sc"><table><thead><tr><th>Puesto</th><th>En poder (unid.)</th><th>Valor en poder</th><th>Vendido acumulado</th><th>Efectivo recibido</th><th>Saldo por cobrar</th></tr></thead><tbody>${rs||'<tr><td colspan="6" class="mut">Sin puestos.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td>${T.st}</td><td>${money(T.val)}</td><td>${money(T.venta)}</td><td>${money(T.efe)}</td><td>${money(T.deb)}</td></tr></tfoot></table></div></div>`}
-    if(S.tab==='puesto')h+=pids.length?`<div class="row" style="margin-bottom:10px"><select id="selp">${pids.map(id=>`<option value="${id}" ${id===S.sel?'selected':''}>${esc(S.puestos[id].nombre)}</option>`).join('')}</select><button data-a="vresp" class="${S.vResp?'on':''}">${S.vResp?'Volver a vista de administrador':'Ver como responsable (sin costos)'}</button></div>${dia(S.sel,!S.vResp)}`:'<p class="mut">Primero crea un puesto en Configuración.</p>';
-    if(S.tab==='config')h+=`<h2>Productos y puestos</h2><p class="mut" style="margin:0 0 10px">Aquí crea y edita sus productos y puestos. Para cambiar un nombre o un precio, escríbalo y salga del campo: se guarda solo.</p><h2>Productos</h2><p class="mut" style="margin:0 0 8px">Costo = lo que les cuesta cada unidad. Precio dist. = el precio de ustedes por unidad, el que el responsable debe respetar y liquidarles. Él vende al público al precio que quiera; su ganancia es lo que cobre por encima de este precio.</p><div class="card">${S.prods.map(x=>`<div class="row" style="margin-bottom:6px"><input data-nom="${x.id}" value="${esc(x.nombre)}" style="flex:1;min-width:160px" title="Cambie el nombre y salga del campo para guardar">
+    if(S.tab==='puesto')h+=ventasHtml(pids);
+    if(S.tab==='config')h+=`<h2 style="margin-top:0">Productos</h2><p class="mut" style="margin:0 0 6px">Para cambiar un nombre, costo o precio, escríbalo y salga del campo: se guarda solo.</p><p class="mut" style="margin:0 0 8px">Costo = lo que les cuesta cada unidad. Precio dist. = el precio de ustedes por unidad, el que el responsable debe respetar y liquidarles. Él vende al público al precio que quiera; su ganancia es lo que cobre por encima de este precio.</p><div class="card">${S.prods.map(x=>`<div class="row" style="margin-bottom:6px"><input data-nom="${x.id}" value="${esc(x.nombre)}" style="flex:1;min-width:160px" title="Cambie el nombre y salga del campo para guardar">
       <input type="number" min="0" data-cost="${x.id}" value="${S.costos[x.id]||''}" placeholder="Costo" style="width:100px"><input type="number" min="0" data-prec="${x.id}" value="${x.precio}" placeholder="Precio dist." style="width:100px"><button class="d" data-a="delprod" data-id="${x.id}">Quitar</button></div>`).join('')||'<p class="mut" style="margin-top:0">Sin productos.</p>'}
       <div class="row" style="margin-top:8px"><input id="pn" placeholder="Nombre (ej. Jean hombre 32)" style="flex:1;min-width:160px"><input type="number" id="pc" min="0" placeholder="Costo" style="width:100px"><input type="number" id="pp" min="0" placeholder="Precio dist." style="width:100px"><button class="p" data-a="addprod">Agregar</button></div>
       ${S.prods.length?'':'<p style="margin-bottom:0"><a class="lk" data-a="ejemplo">Cargar catálogo Tinki (Drill Tinki, DKD, Gimaos, Crash, Clásico, Bermuda Jean)</a></p>'}</div>
-      <h2>Puestos y responsables</h2><div class="card">${pids.map(id=>{const p=S.puestos[id];return`<div class="row" style="margin-bottom:6px"><span style="flex:1;min-width:140px"><b>${esc(p.nombre)}</b> · ${esc(p.resp||'')} <span class="mut">usuario: ${esc(p.usr||'(sin usuario, recréalo)')}</span></span><input id="nc_${id}" type="password" placeholder="Nueva clave" style="width:130px"><button data-a="clave" data-pid="${id}">Cambiar clave</button><button class="d" data-a="delpuesto" data-pid="${id}">Eliminar</button></div>`}).join('')||'<p class="mut" style="margin-top:0">Sin puestos.</p>'}
-      <div class="row" style="margin-top:8px"><input id="qn" placeholder="Nombre del puesto" style="flex:1;min-width:130px"><input id="qr" placeholder="Responsable" style="flex:1;min-width:130px"><input id="qu" placeholder="Usuario" style="width:110px"><input id="qp" type="password" placeholder="Clave" style="width:110px"><button class="p" data-a="addpuesto">Crear</button></div></div>
-      <h2>Alertas</h2><div class="card">${alertasCfgHtml()}</div>
       <h2>Precios por puesto</h2><div class="card">${precHtml(pids)}</div>
+      `;
+    if(S.tab==='c_puestos')h+=`<h2 style="margin-top:0">Puestos y responsables</h2><div class="card">${pids.map(id=>{const p=S.puestos[id];return`<div class="row" style="margin-bottom:6px"><span style="flex:1;min-width:140px"><b>${esc(p.nombre)}</b> · ${esc(p.resp||'')} <span class="mut">usuario: ${esc(p.usr||'(sin usuario, recréalo)')}</span></span><input id="nc_${id}" type="password" placeholder="Nueva clave" style="width:130px"><button data-a="clave" data-pid="${id}">Cambiar clave</button><button class="d" data-a="delpuesto" data-pid="${id}">Eliminar</button></div>`}).join('')||'<p class="mut" style="margin-top:0">Sin puestos.</p>'}
+      <div class="row" style="margin-top:8px"><input id="qn" placeholder="Nombre del puesto" style="flex:1;min-width:130px"><input id="qr" placeholder="Responsable" style="flex:1;min-width:130px"><input id="qu" placeholder="Usuario" style="width:110px"><input id="qp" type="password" placeholder="Clave" style="width:110px"><button class="p" data-a="addpuesto">Crear</button></div></div>
+      `;
+    if(S.tab==='c_alertas')h+=`<h2 style="margin-top:0">Alertas</h2><div class="card">${alertasCfgHtml()}</div>
       <h2>Mi acceso (administrador)</h2><div class="card"><div class="row"><span>Usuario: <b>${esc(S.ses.u)}</b></span><input id="ac" type="password" placeholder="Nueva clave" style="width:150px"><button data-a="cambiaradm">Cambiar clave</button></div><p class="mut" style="margin:12px 0 6px">Administradores</p>${[S.acc.u].concat((S.acc.otros||[]).map(a=>a.u)).map((x,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:1;min-width:110px"><b>${esc(x)}</b>${x===S.ses.u?' (tú)':''}</span><input id="nca_${i}" type="password" placeholder="Nueva clave" style="width:130px"><button data-a="claveadm" data-u="${esc(x)}" data-i="${i}">Cambiar clave</button>${i>0&&x!==S.ses.u?`<button class="d" data-a="deladm" data-u="${esc(x)}">Quitar</button>`:''}</div>`).join('')}<div class="row"><input id="nu" placeholder="Usuario del otro admin" style="flex:1;min-width:130px"><input id="np2" type="password" placeholder="Clave" style="width:120px"><button data-a="addadm">Agregar administrador</button></div></div>${MODO_PRUEBAS?'<h2>Pruebas</h2><div class="card"><p class="mut" style="margin-top:0">Borra los datos de prueba antes de empezar con datos reales.</p><button class="d" data-a="reset">Borrar datos de prueba</button></div>':''}`;
-    A.className='adm';A.innerHTML=alertasHtml()+h;return}
+    A.className='adm';A.innerHTML=h;return}
   /* responsable */
   const p=S.me&&S.puestos[S.me];
   if(S.me&&S.fecha!==hoy()&&hoy()>=INI&&hoy()<=FIN){S.fecha=hoy();subRegs()}
@@ -838,6 +988,7 @@ document.addEventListener('change',e=>{if(e.target.id==='fcli'){S.factCli=e.targ
   if(t.id==='mes'&&t.value){S.mes=t.value;render(true)}
   if(t.id==='bf'){S.bf=t.value;render(true)}
   if(['fy','fm','fp','fq'].includes(t.id)){S[t.id]=t.value;render(true)}
+  if(t.id==='perIni'){S.perIni=t.value;render(true)}
   if(t.id==='mm'&&t.value){S.mm=t.value;render(true)}
   if(t.id==='imf'&&t.files[0])importMes(t.files[0]).then(()=>{t.value=''})
   if(t.dataset.cost){S.costos[t.dataset.cost]=+t.value||0;S.db.doc('costos/main').set({c:S.costos})}
@@ -848,13 +999,16 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,pid=b.dataset.pid;
   if(a==='irResp'){location.href='index.html';return}
   if(a==='nuevoProd'){S.tab='config';render(true);setTimeout(()=>{const e=$('#pn');if(e)e.focus()},60);return}
-  if(a==='nuevoPuesto'){S.tab='config';render(true);setTimeout(()=>{const e=$('#qn');if(e){e.scrollIntoView({block:'center'});e.focus()}},60);return}
+  if(a==='nuevoPuesto'){S.tab='c_puestos';render(true);setTimeout(()=>{const e=$('#qn');if(e){e.scrollIntoView({block:'center'});e.focus()}},60);return}
   if(a==='nuevaFactura'){S.tab='clientes';render(true);return}
+  if(a==='mAb'){S.mAb=!S.mAb;render(true);return}
+  if(a==='fechaHoy'){S.fecha=hoy();subRegs();render(true);return}
+  if(a==='irPend'){S.mAb=false;S.tab=b.dataset.t;if(pid){S.sel=pid;S.pagoSel=pid}S.vResp=false;render(true);return}
   if(a==='verResp'){S.tab='puesto';S.vResp=true;if(!S.sel||!S.puestos[S.sel])S.sel=Object.keys(S.puestos)[0]||null;render(true);return}
   if(a==='volverAdm'){S.vResp=false;S.tab='inicio';render(true);return}
   if(BLOQ_EN_LINEA.indexOf(a)>=0)return msg('No disponible en la versión en línea');
   try{
-  if(a==='tab'){S.tab=b.dataset.t;render(true);if(S.tab==='bitacora')cargarBit()}
+  if(a==='tab'){S.tab=b.dataset.t;S.mAb=false;render(true);if(S.tab==='bitacora')cargarBit()}
   else if(a==='ver'){S.sel=pid;S.tab='puesto';render(true)}
   else if(a==='login'){const u=$('#lu').value.trim().toLowerCase(),c=$('#lc').value.trim();if(!u||!c)return msg('Escribe tu usuario y tu clave');
     try{const h=await hash(u,c);S.ses={u,h};const d=await srv({accion:'login',u,h});aplicarSrv(d);try{localStorage.setItem('inv_ses',JSON.stringify(S.ses))}catch(x){};render(true)}
@@ -896,7 +1050,7 @@ document.addEventListener('click',async e=>{
     if(!(S.all||[]).some(x=>x.pid===pid&&x.fecha>r.fecha))await S.db.doc('puestos/'+pid).update({stock:ar});
     log('Hizo arqueo en '+S.puestos[pid].nombre);msg('Arqueo guardado')}
   else if(a==='addgasto'){const c=$('#gc').value.trim(),m=parseFloat($('#gm').value);if(!c||!(m>0))return msg('Escribe el concepto y el monto');
-    await S.db.collection('gastos').add({fecha:S.fecha,concepto:c,monto:m,pid:$('#gp').value||''});log('Registró gasto: '+c+' '+m);msg('Gasto agregado')}
+    await S.db.collection('gastos').add({fecha:($('#gf')&&$('#gf').value)||hoy(),concepto:c,monto:m,pid:$('#gp').value||''});log('Registró gasto: '+c+' '+m);msg('Gasto agregado')}
   else if(a==='delgasto'){if(await yes('¿Quitar este gasto?'))await S.db.doc('gastos/'+b.dataset.id).delete()}
   else if(a==='bitact'){await cargarBit()}
   else if(a==='abrirdatos'){await datosJSON(false)}
@@ -919,7 +1073,7 @@ document.addEventListener('click',async e=>{
   else if(a==='regPago'){const pid=S.pagoSel,m=parseFloat($('#pgm').value),f=$('#pgf').value||hoy(),n=($('#pgn').value||'').trim();if(!(m>0))return msg('Escribe el monto recibido');await S.db.collection('pagos').add({pid,fecha:f,monto:m,nota:n});log('Registró pago de '+money(m)+' de '+S.puestos[pid].nombre);msg('Pago registrado')}
   else if(a==='delPago'){if(!(await yes('¿Quitar este pago?')))return;await S.db.collection('pagos').doc(b.dataset.id).delete();log('Quitó un pago');msg('Pago quitado')}
   else if(a==='pagoTotal'){const pid=S.pagoSel,c=cuenta(pid);if(!(c.deb>0))return msg('No hay saldo pendiente');if(!(await yes('¿Registrar pago de '+money(c.deb)+' como saldo completo?')))return;await S.db.collection('pagos').add({pid,fecha:hoy(),monto:Math.round(c.deb),nota:'Saldo completo'});log('Registró pago de saldo completo de '+money(c.deb)+' de '+S.puestos[pid].nombre);msg('Saldo marcado como pagado')}
-  else if(a==='iniciarCero'){const f=$('#cfe').value||hoy(),ini={};document.querySelectorAll('[data-cor]').forEach(i=>{const v=parseInt(i.value,10);if(v>0)ini[i.dataset.cor]=v});if(!(await yes('¿Empezar de cero con '+f+' para '+S.puestos[pid].nombre+'? Lo anterior deja de afectar los saldos.')))return;await S.db.doc('puestos/'+pid).update({corte:{fecha:f,inicial:ini},stock:ini});log('Empezó de cero '+S.puestos[pid].nombre+' desde '+f);msg('Inicio de operación guardado')}
+  else if(a==='iniciarCero'){const f=$('#cfe').value||hoy(),ini={};let tt=0;document.querySelectorAll('[data-cor]').forEach(i=>{const v=i.value===''?+i.dataset.sis:parseInt(i.value,10);if(v>0){ini[i.dataset.cor]=v;tt+=v}});const deb=cuenta(pid).deb;if(!(await yes('¿Guardar el conteo de '+tt+' unidades y empezar '+S.puestos[pid].nombre+' desde el '+f+'?'+(deb>0?' OJO: el saldo de '+money(deb)+' dejará de aparecer.':'')+' Lo anterior queda en el historial.')))return;await S.db.doc('puestos/'+pid).update({corte:{fecha:f,inicial:ini},stock:ini});log('Empezó de cero '+S.puestos[pid].nombre+' desde '+f);msg('Inicio de operación guardado')}
   else if(a==='saveAlertas'){const s=parseFloat($('#alS').value),d=parseInt($('#alD').value,10);if(!(s>=0)||!(d>=0))return msg('Escribe valores válidos');await S.db.doc('config/main').update({alertas:{saldo:s,dias:d}});log('Cambió los límites de alertas');msg('Alertas guardadas')}
   else if(a==='regBodega'){const tipo=$('#bt').value,pr=$('#bp').value,c=parseInt($('#bc').value,10),f=$('#bf').value||hoy(),pu=$('#bpu').value,n=($('#bn').value||'').trim();if(!(c>0))return msg('Escribe la cantidad');const prod=S.prods.find(x=>x.id===pr)||{};await S.db.collection('bodega').add({tipo,fecha:f,producto:pr,producto_nombre:prod.nombre||'',cantidad:c,pid:pu,puesto_nombre:pu&&S.puestos[pu]?S.puestos[pu].nombre:'',nota:n});msg(tipo==='salida'?'Traslado registrado':'Entrada registrada')}
   else if(a==='informePdf'){informePdf();return}
@@ -929,7 +1083,7 @@ document.addEventListener('click',async e=>{
   else if(a==='crearFactura'){const cli=($('#fcli').value||'').trim(),fe=$('#ffec').value||hoy();if(!cli)return msg('Escribe el nombre del cliente');const items=(S.factLines||[]).filter(l=>l.p).map(l=>{const x=S.prods.find(z=>z.id===l.p);return{p:l.p,nombre:x?x.nombre:'',c:+l.c||0,pr:+l.pr||0}});if(!items.length)return msg('Elija al menos un producto');if(items.some(x=>!(x.c>0)))return msg('La cantidad debe ser mayor a cero');if(items.some(x=>x.pr<0))return msg('El precio no puede ser negativo');const total=items.reduce((t,x)=>t+x.c*x.pr,0);const id='f'+Date.now();await S.db.collection('facturas').doc(id).set({cliente:cli,fecha:fe,items,total});for(const x of items){await S.db.collection('bodega').add({tipo:'salida',fecha:fe,producto:x.p,producto_nombre:x.nombre,cantidad:x.c,pid:'',puesto_nombre:'',nota:'Factura de '+cli})}S.factLines=null;S.factCli='';msg('Factura creada: '+money(total))}
   else if(a==='cobrar'){const id=b.dataset.id,m=parseFloat($('#cob_'+id).value);const f=(S.facturas||[]).find(x=>x.id===id);if(!f)return;const pag=(S.cobros||[]).filter(c=>c.data.factura===id).reduce((t,c)=>t+(+c.data.monto||0),0);const sal=(+f.data.total||0)-pag;if(!(m>0)||m>sal)return msg('Escribe un monto válido, máximo '+money(sal));await S.db.collection('cobros').add({factura:id,cliente:f.data.cliente,fecha:hoy(),monto:m});msg('Cobro registrado')}
   else if(a==='devolver'){const c=parseInt($('#ec').value,10),p=$('#ep').value;if(!(c>0))return msg('Cantidad inválida');const r=getRec(pid);const disp=((r.inicial&&r.inicial[p])||0)+entOf(r,p);if(c>disp)return msg('Solo puede devolver hasta '+disp+' unidades disponibles');if(!(await yes('¿Devolver '+c+' × '+nomProd(p)+' de '+S.puestos[pid].nombre+' a bodega?')))return;r.entregas=(r.entregas||[]).concat([{p,c:-c,h:new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}),dev:true}]);await saveRec(r);await S.db.collection('bodega').add({tipo:'entrada',fecha:S.fecha,producto:p,producto_nombre:nomProd(p),cantidad:c,pid:pid,puesto_nombre:S.puestos[pid].nombre,nota:'Devolución de '+S.puestos[pid].nombre});log('Devolvió a bodega '+c+' × '+nomProd(p)+' de '+S.puestos[pid].nombre);msg('Devuelto a bodega')}
-  else if(a==='savePrecios'){const pr={};document.querySelectorAll('[data-pp]').forEach(i=>{if(i.value!=='')pr[i.dataset.pp]=+i.value});const maneja=[...document.querySelectorAll('[data-maneja]')].filter(i=>i.checked).map(i=>i.dataset.maneja);await S.db.doc('puestos/'+S.ppSel).update({precios:pr,productos:maneja});log('Productos y precios del puesto '+S.puestos[S.ppSel].nombre);msg('Guardado')}
+  else if(a==='savePrecios'){const sinMarca=[...document.querySelectorAll('[data-maneja]')].filter(i=>!i.checked&&+i.dataset.q>0).map(i=>nomProd(i.dataset.maneja));if(sinMarca.length&&!(await yes('Estos productos tienen unidades en el puesto pero quedarían desmarcados y el responsable no los vería: '+sinMarca.join(', ')+'. ¿Guardar así?')))return;const pr={};document.querySelectorAll('[data-pp]').forEach(i=>{if(i.value!=='')pr[i.dataset.pp]=+i.value});const maneja=[...document.querySelectorAll('[data-maneja]')].filter(i=>i.checked).map(i=>i.dataset.maneja);await S.db.doc('puestos/'+S.ppSel).update({precios:pr,productos:maneja});log('Productos y precios del puesto '+S.puestos[S.ppSel].nombre);msg('Guardado')}
   else if(a==='clave'){const c=$('#nc_'+pid).value,p=S.puestos[pid];if(c.length<4||!p.usr)return msg('Clave de mínimo 4 caracteres (y el puesto debe tener usuario)');
     await S.db.doc('puestos/'+pid).update({h:await hash(p.usr,c)});log('Cambió la clave de '+p.nombre);msg('Clave actualizada')}
   else if(a==='addprod'){const n=$('#pn').value.trim(),pr=+$('#pp').value;if(!n||!(pr>=0))return msg('Escribe nombre y precio');
