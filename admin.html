@@ -536,7 +536,7 @@ async function cargarBit(){try{
 const MES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const okf=(f,p)=>(!S.fy||f.slice(0,4)===S.fy)&&(!S.fm||f.slice(5,7)===S.fm)&&(!S.fp||p===S.fp);
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g){S.grp=S.grp||{};S.grp[d.dataset.g]=d.open}},true);
-function menu(){const G=[['Panel',[['inicio','Panel de control'],['resumen','Resumen del día']]],['Operación',[['puesto','Por puesto (entregas, cierre, arqueo)'],['cuentas','Cuentas por puesto'],['bodega','Bodega'],['clientes','Clientes y facturas']]],['Resultados',[['resultados','Estado de resultados y gastos'],['analisis','Análisis gerencial']]],['Control',[['descuadres','Descuadres'],['bitacora','Bitácora'],['memoria','Memoria mensual']]],['Configuración',[['config','Productos, puestos y claves']]]];
+function menu(){const G=[['Inicio',[['inicio','Resumen de hoy']]],['Puestos',[['puesto','Entregas y cierre del día'],['cuentas','Cuentas y pagos']]],['Clientes e inventario',[['clientes','Facturas a clientes'],['bodega','Bodega']]],['Reportes',[['resultados','Estado de resultados'],['analisis','Análisis']]],['Catálogo',[['config','Productos y puestos']]],['Historial',[['bitacora','Historial de cambios']]]];
   return'<div class="side">'+G.map(g=>`<details data-g="${g[0]}" ${(S.grp||{})[g[0]]!==false?'open':''}><summary>${g[0]}</summary>${g[1].map(t=>`<button data-a="tab" data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</details>`).join('')+'</div>'}
 function ventaRec(r){let v=0;S.prods.forEach(x=>{v+=((r.inicial[x.id]||0)+entOf(r,x.id)-((r.final||{})[x.id]||0))*((r.precios&&r.precios[x.id]!=null)?r.precios[x.id]:x.precio)});return v}
 function estadoMes(mes){
@@ -692,8 +692,8 @@ function dashHtml(){const D={},P={};let arq=0,inv=0,deb=0,u=0;
   const sel=(id,t,o,cur)=>`<select id="${id}"><option value="">${t}: todos</option>${o.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
   const yrs=[...new Set((S.all||[]).map(r=>r.fecha.slice(0,4)).concat([S.fecha.slice(0,4)]))].sort().map(y=>[y,y]);
   const pm=Object.values(P).reduce((a,x)=>Math.max(a,x.v),1);
-  return`<div class="filt">${sel('fy','Año',yrs,S.fy)}${sel('fm','Mes',MES.slice(1).map((n,i)=>[String(i+1).padStart(2,'0'),n]),S.fm)}${sel('fp','Puesto',Object.keys(S.puestos).map(i=>[i,S.puestos[i].nombre]),S.fp)}${sel('fq','Producto',S.prods.map(x=>[x.id,x.nombre]),S.fq)}<button data-a="limpiar">Limpiar filtros</button></div>
-  <div class="kpis">${k('Ventas a liquidar',V)}${k('Costo de lo vendido',C)}${k('Utilidad bruta',V-C,V-C<0)}${k('Gastos',G)}${k('Utilidad neta',V-C-G,V-C-G<0)}<div class="kpi"><b>${u}</b><span>Unidades vendidas</span></div>${k('Inventario en puestos (hoy)',inv)}${k('Saldo por cobrar (hoy)',deb,deb>0)}${k('Diferencia de arqueo',arq,arq<0)}</div>
+  return`<div class="inicio-acc"><button class="p" data-a="nuevoProd">+ Nuevo producto</button><button data-a="nuevoPuesto">+ Nuevo puesto</button><button data-a="nuevaFactura">+ Factura a cliente</button></div>
+   <div class="kpis">${k('Ventas a liquidar',V)}${k('Utilidad bruta',V-C,V-C<0)}${k('Utilidad neta',V-C-G,V-C-G<0)}${k('Inventario en puestos (hoy)',inv)}${k('Saldo por cobrar (hoy)',deb,deb>0)}</div>
   <div class="card"><b>Ventas por día y acumulado</b>${svgDias(rows)}</div>
   <div class="card"><b>Resultados por día y acumulado</b><div class="sc"><table><thead><tr><th>Día</th><th>Unid.</th><th>A liquidar</th><th>Costo</th><th>Utilidad bruta</th><th>Gastos</th><th>Utilidad neta</th><th>Acum. ventas</th><th>Acum. neta</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.f}</td><td>${r.u}</td><td>${money(r.v)}</td><td>${money(r.c)}</td><td>${money(r.ub)}</td><td>${money(r.g)}</td><td class="${r.nt<0?'bad':''}">${money(r.nt)}</td><td>${money(r.cum)}</td><td class="${r.cn<0?'bad':''}">${money(r.cn)}</td></tr>`).join('')||'<tr><td colspan="9" class="mut">Sin cierres en el periodo.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td>${u}</td><td>${money(V)}</td><td>${money(C)}</td><td>${money(V-C)}</td><td>${money(G)}</td><td>${money(V-C-G)}</td><td></td><td></td></tr></tfoot></table></div></div>
   <div class="card"><b>Ventas por producto</b>${S.prods.filter(x=>P[x.id]).sort((a,b)=>P[b.id].v-P[a.id].v).map(x=>`<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>${esc(x.nombre)} <span class="mut">${P[x.id].u} unid.</span></span><b>${money(P[x.id].v)}</b></div><div class="bar" style="width:${Math.max(2,P[x.id].v/pm*100)}%"></div></div>`).join('')||'<span class="mut">Sin datos.</span>'}</div>`}
@@ -715,7 +715,7 @@ async function exportMes(){const mes=S.mm||S.fecha.slice(0,7),pl={formato:'tinki
 async function importMes(file){let o;try{o=JSON.parse(await file.text())}catch(e){return msg('El archivo no es un JSON válido')}
   if(o.formato!=='tinki-inventario')return msg('Archivo no reconocido');const h=o.hash;delete o.hash;const ok=(await sha(JSON.stringify(o)))===h;
   if(!(await yes((ok?'Huella correcta. ':'ATENCIÓN: la huella NO coincide, el archivo fue modificado. ')+'Se importarán '+o.registros.length+' registros de '+o.mes+'. ¿Continuar?')))return;
-  if(!S.prods.length&&o.base){await S.db.doc('config/main').set({prods:o.base.prods});await S.db.doc('costos/main').set({c:o.base.costos||{}});for(const id of Object.keys(o.base.puestos||{}))await S.db.doc('puestos/'+id).set(o.base.puestos[id])}
+  if(!S.prods.length&&o.base){await S.db.doc('config/main').update({prods:o.base.prods});await S.db.doc('costos/main').set({c:o.base.costos||{}});for(const id of Object.keys(o.base.puestos||{}))await S.db.doc('puestos/'+id).set(o.base.puestos[id])}
   for(const r of o.registros)await S.db.doc('registros/'+r.pid+'_'+r.fecha).set(r);
   for(const g of o.gastos){const d=Object.assign({},g);const id=d.id||('g'+Date.now()+Math.random().toString(36).slice(2,5));delete d.id;await S.db.doc('gastos/'+id).set(d)}
   log('Importó el mes '+o.mes+' ('+o.registros.length+' registros)');msg('Importación lista')}
@@ -798,7 +798,7 @@ function draw0(){
         return`<tr><td><a class="lk" data-a="ver" data-pid="${id}">${esc(p.nombre)}</a><div class="mut" style="font-size:12px">${esc(p.resp||'')}</div></td><td>${c.st}</td><td>${money(c.val)}</td><td>${money(c.venta)}</td><td>${money(c.efe)}</td><td class="${c.deb>0?'wa':'ok'}"><b>${money(c.deb)}</b></td></tr>`}).join('');
       h+=`<p class="mut" style="margin:0 0 8px">Cuenta acumulada de cada puesto con todos los días cerrados (no depende de la fecha elegida). En poder = unidades que el puesto tiene ahora, al precio de distribución. Saldo por cobrar = lo vendido menos el efectivo ya liquidado.</p><div class="card"><div class="sc"><table><thead><tr><th>Puesto</th><th>En poder (unid.)</th><th>Valor en poder</th><th>Vendido acumulado</th><th>Efectivo recibido</th><th>Saldo por cobrar</th></tr></thead><tbody>${rs||'<tr><td colspan="6" class="mut">Sin puestos.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td>${T.st}</td><td>${money(T.val)}</td><td>${money(T.venta)}</td><td>${money(T.efe)}</td><td>${money(T.deb)}</td></tr></tfoot></table></div></div>`}
     if(S.tab==='puesto')h+=pids.length?`<div class="row" style="margin-bottom:10px"><select id="selp">${pids.map(id=>`<option value="${id}" ${id===S.sel?'selected':''}>${esc(S.puestos[id].nombre)}</option>`).join('')}</select><button data-a="vresp" class="${S.vResp?'on':''}">${S.vResp?'Volver a vista de administrador':'Ver como responsable (sin costos)'}</button></div>${dia(S.sel,!S.vResp)}`:'<p class="mut">Primero crea un puesto en Configuración.</p>';
-    if(S.tab==='config')h+=`<h2>Productos</h2><p class="mut" style="margin:0 0 8px">Costo = lo que les cuesta cada unidad. Precio dist. = el precio de ustedes por unidad, el que el responsable debe respetar y liquidarles. Él vende al público al precio que quiera; su ganancia es lo que cobre por encima de este precio.</p><div class="card">${S.prods.map(x=>`<div class="row" style="margin-bottom:6px"><span style="flex:1;min-width:120px">${esc(x.nombre)}</span>
+    if(S.tab==='config')h+=`<h2>Productos y puestos</h2><p class="mut" style="margin:0 0 10px">Aquí crea y edita sus productos y puestos. Para cambiar un nombre o un precio, escríbalo y salga del campo: se guarda solo.</p><h2>Productos</h2><p class="mut" style="margin:0 0 8px">Costo = lo que les cuesta cada unidad. Precio dist. = el precio de ustedes por unidad, el que el responsable debe respetar y liquidarles. Él vende al público al precio que quiera; su ganancia es lo que cobre por encima de este precio.</p><div class="card">${S.prods.map(x=>`<div class="row" style="margin-bottom:6px"><input data-nom="${x.id}" value="${esc(x.nombre)}" style="flex:1;min-width:160px" title="Cambie el nombre y salga del campo para guardar">
       <input type="number" min="0" data-cost="${x.id}" value="${S.costos[x.id]||''}" placeholder="Costo" style="width:100px"><input type="number" min="0" data-prec="${x.id}" value="${x.precio}" placeholder="Precio dist." style="width:100px"><button class="d" data-a="delprod" data-id="${x.id}">Quitar</button></div>`).join('')||'<p class="mut" style="margin-top:0">Sin productos.</p>'}
       <div class="row" style="margin-top:8px"><input id="pn" placeholder="Nombre (ej. Jean hombre 32)" style="flex:1;min-width:160px"><input type="number" id="pc" min="0" placeholder="Costo" style="width:100px"><input type="number" id="pp" min="0" placeholder="Precio dist." style="width:100px"><button class="p" data-a="addprod">Agregar</button></div>
       ${S.prods.length?'':'<p style="margin-bottom:0"><a class="lk" data-a="ejemplo">Cargar catálogo Tinki (Drill Tinki, DKD, Gimaos, Crash, Clásico, Bermuda Jean)</a></p>'}</div>
@@ -841,11 +841,15 @@ document.addEventListener('change',e=>{if(e.target.id==='fcli'){S.factCli=e.targ
   if(t.id==='mm'&&t.value){S.mm=t.value;render(true)}
   if(t.id==='imf'&&t.files[0])importMes(t.files[0]).then(()=>{t.value=''})
   if(t.dataset.cost){S.costos[t.dataset.cost]=+t.value||0;S.db.doc('costos/main').set({c:S.costos})}
-  if(t.dataset.prec){S.db.doc('config/main').set({prods:S.prods.map(x=>x.id===t.dataset.prec?{...x,precio:+t.value||0}:x)})}});
+  if(t.dataset.prec){S.db.doc('config/main').update({prods:S.prods.map(x=>x.id===t.dataset.prec?{...x,precio:+t.value||0}:x)})}
+  if(t.dataset.nom){const n=(t.value||'').trim();if(n)S.db.doc('config/main').update({prods:S.prods.map(x=>x.id===t.dataset.nom?{...x,nombre:n}:x)}).then(()=>msg('Nombre actualizado'))}});
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,pid=b.dataset.pid;
   if(a==='irResp'){location.href='index.html';return}
+  if(a==='nuevoProd'){S.tab='config';render(true);setTimeout(()=>{const e=$('#pn');if(e)e.focus()},60);return}
+  if(a==='nuevoPuesto'){S.tab='config';render(true);setTimeout(()=>{const e=$('#qn');if(e){e.scrollIntoView({block:'center'});e.focus()}},60);return}
+  if(a==='nuevaFactura'){S.tab='clientes';render(true);return}
   if(a==='verResp'){S.tab='puesto';S.vResp=true;if(!S.sel||!S.puestos[S.sel])S.sel=Object.keys(S.puestos)[0]||null;render(true);return}
   if(a==='volverAdm'){S.vResp=false;S.tab='inicio';render(true);return}
   if(BLOQ_EN_LINEA.indexOf(a)>=0)return msg('No disponible en la versión en línea');
@@ -874,7 +878,7 @@ document.addEventListener('click',async e=>{
     if(nn.length){if(!(await yes('Estos productos no existen: '+nn.map(x=>x.nombre).join(', ')+'. ¿Crearlos con costo y precio en 0? Después completas los precios en Configuración.')))return;
       const t=Date.now();nn.forEach((x,i)=>{x.id='p'+(t+i);its[x.id]=x.c});
       const cs=Object.assign({},S.costos);nn.forEach(x=>{cs[x.id]=0});S.costos=cs;
-      await S.db.doc('costos/main').set({c:cs});await S.db.doc('config/main').set({prods:S.prods.concat(nn.map(x=>({id:x.id,nombre:x.nombre,precio:0})))})}
+      await S.db.doc('costos/main').set({c:cs});await S.db.doc('config/main').update({prods:S.prods.concat(nn.map(x=>({id:x.id,nombre:x.nombre,precio:0})))})}
     const r=getRec(pid);r.entregas=r.entregas||[];const hh=new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
     Object.keys(its).forEach(id=>r.entregas.push({p:id,c:its[id],h:hh}));
     await saveRec(r);log('Entrada por lista: '+tot+' unidades a '+S.puestos[pid].nombre);msg('Entrada cargada: '+tot+' unidades')}
@@ -928,10 +932,10 @@ document.addEventListener('click',async e=>{
   else if(a==='clave'){const c=$('#nc_'+pid).value,p=S.puestos[pid];if(c.length<4||!p.usr)return msg('Clave de mínimo 4 caracteres (y el puesto debe tener usuario)');
     await S.db.doc('puestos/'+pid).update({h:await hash(p.usr,c)});log('Cambió la clave de '+p.nombre);msg('Clave actualizada')}
   else if(a==='addprod'){const n=$('#pn').value.trim(),pr=+$('#pp').value;if(!n||!(pr>=0))return msg('Escribe nombre y precio');
-    const id='p'+Date.now(),co=+$('#pc').value||0;S.costos[id]=co;await S.db.doc('costos/main').set({c:S.costos});await S.db.doc('config/main').set({prods:[...S.prods,{id,nombre:n,precio:pr}]});log('Creó producto '+n)}
+    const id='p'+Date.now(),co=+$('#pc').value||0;S.costos[id]=co;await S.db.doc('costos/main').set({c:S.costos});await S.db.doc('config/main').update({prods:[...S.prods,{id,nombre:n,precio:pr}]});log('Creó producto '+n)}
   else if(a==='ejemplo'){const t=Date.now(),L=[['Drill Tinki',60000,50000],['DKD Sencillo',50000,40000],['DKD Básico',55000,45000],['Gimaos',55000,45000],['Crash Sencillo',50000,40000],['Crash Básico',55000,45000],['Clásico',45000,38000],['Bermuda Jean',50000,40000]];S.costos={};
-    const ps=L.map((x,i)=>{S.costos['p'+(t+i)]=x[2];return{id:'p'+(t+i),nombre:x[0],precio:x[1]}});await S.db.doc('costos/main').set({c:S.costos});await S.db.doc('config/main').set({prods:ps});msg('Catálogo cargado.')}
-  else if(a==='delprod'){if(await yes('¿Quitar este producto? Los registros anteriores se conservan.'))await S.db.doc('config/main').set({prods:S.prods.filter(x=>x.id!==b.dataset.id)})}
+    const ps=L.map((x,i)=>{S.costos['p'+(t+i)]=x[2];return{id:'p'+(t+i),nombre:x[0],precio:x[1]}});await S.db.doc('costos/main').set({c:S.costos});await S.db.doc('config/main').update({prods:ps});msg('Catálogo cargado.')}
+  else if(a==='delprod'){const id=b.dataset.id,nm=nomProd(id);const enPoder=Object.keys(S.enPoder||{}).reduce((t,k)=>t+((S.enPoder[k]||{})[id]||0),0);const movs=(S.all||[]).filter(r=>((r.inicial||{})[id]||0)>0||entOf(r,id)!==0||((r.parcial||{})[id]||0)>0).length;const bod=(S.bodega||[]).filter(x=>x.producto===id).length;if(enPoder||movs||bod)return msg('No se puede quitar '+nm+': tiene '+enPoder+' u. en puestos, '+movs+' día(s) con movimiento y '+bod+' movimiento(s) de bodega. Páselos primero al producto correcto.');if(!(await yes('¿Quitar '+nm+'? No tiene existencias ni movimientos.')))return;await S.db.doc('config/main').update({prods:S.prods.filter(x=>x.id!==id)});log('Quitó el producto '+nm);msg('Producto quitado')}
   else if(a==='addpuesto'){const n=$('#qn').value.trim(),r=$('#qr').value.trim(),u=$('#qu').value.trim().toLowerCase(),c=$('#qp').value;
     if(!n||!u||c.length<4)return msg('Falta nombre, usuario o clave (mínimo 4 caracteres)');
     if(nomAdmin(u)||Object.values(S.puestos).some(p=>p.usr===u))return msg('Ese usuario ya existe');
